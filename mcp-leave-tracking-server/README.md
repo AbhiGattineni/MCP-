@@ -48,6 +48,11 @@ Add a server entry pointing to this script. Example (Windows):
 - `leave_list_leave_types`
 - `leave_list_employees`
 
+### Agent behavior (Cursor / assistants)
+
+- **Server validation:** `leave_create_request` rejects unknown `employee_id` / `leave_type_code` (when `employees.csv` / `leave_types.csv` exist and are non-empty), invalid `YYYY-MM-DD` dates, and **`employee_name` that does not match** roster `display_name` for that `employee_id`.
+- **Prompt convention:** The user must supply **`employee_id`**, **`employee_name`**, **`leave_type_code`**, **`start_date`**, **`end_date`** before you call the tool. If anything is missing, **ask**—do not guess. Use `leave_list_employees` / `leave_list_leave_types` to list valid codes when helping them choose.
+
 ### Notes
 
 - This server uses `LEAVE_TRACKING_DIR` to locate the CSV files.

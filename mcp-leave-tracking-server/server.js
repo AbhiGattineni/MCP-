@@ -114,6 +114,50 @@ function generateNextRequestId(existing) {
   return `LR-${next}`;
 }
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function requireIsoDate(field, value) {
+  const v = String(value ?? "").trim();
+  if (!v) throw new Error(`${field} is required`);
+  if (!DATE_RE.test(v)) throw new Error(`${field} must be YYYY-MM-DD`);
+  const d = new Date(v + "T12:00:00Z");
+  if (Number.isNaN(d.getTime())) throw new Error(`${field} must be a valid calendar date (YYYY-MM-DD)`);
+  const [y, mo, da] = v.split("-").map((x) => Number.parseInt(x, 10));
+  if (d.getUTCFullYear() !== y || d.getUTCMonth() + 1 !== mo || d.getUTCDate() !== da) {
+    throw new Error(`${field} must be a valid calendar date (YYYY-MM-DD)`);
+  }
+  return v;
+}
+
+function loadEmployeeIds(rows) {
+  const s = new Set();
+  for (const r of rows) {
+    const id = String(r.employee_id ?? "").trim();
+    if (id) s.add(id);
+  }
+  return s;
+}
+
+function loadLeaveTypeCodes(rows) {
+  const s = new Set();
+  for (const r of rows) {
+    const c = String(r.leave_type_code ?? "").trim();
+    if (c) s.add(c);
+  }
+  return s;
+}
+
+function getEmployeeDisplayName(employeeRows, employeeId) {
+  const id = String(employeeId ?? "").trim();
+  for (const r of employeeRows) {
+    if (String(r.employee_id ?? "").trim() === id) {
+      const n = String(r.display_name ?? "").trim();
+      return n || null;
+    }
+  }
+  return null;
+}
+
 async function ensureLeaveRequestsFileInitialized() {
   const p = csvPath("leave_requests.csv");
   if (await fileExists(p)) return;
@@ -175,7 +219,7 @@ server.tool(
 
 server.tool(
   "leave_create_request",
-  "Create a new leave request (appends a row).",
+  "Create a new leave request (appends a row). Policy: do not call until the user has explicitly provided employee_id, employee_name, leave_type_code, start_date, end_date (same turn or clearly confirmed). Validates: employee_id and leave_type_code against CSVs; YYYY-MM-DD dates; employee_name must match roster display_name for that employee_id (case-insensitive).",
   {
     employee_id: z.string().min(1),
     employee_name: z.string().min(1),
@@ -195,6 +239,36 @@ server.tool(
     await ensureLeaveRequestsFileInitialized();
     const rows = await readCsvRecords("leave_requests.csv");
 
+    const startDate = requireIsoDate("start_date", args.start_date);
+    const endDate = requireIsoDate("end_date", args.end_date);
+    if (endDate < startDate) throw new Error("end_date must be >= start_date");
+
+    const employees = await readCsvRecords("employees.csv");
+    const knownEmployees = loadEmployeeIds(employees);
+    const eid = String(args.employee_id ?? "").trim();
+    if (knownEmployees.size > 0 && !knownEmployees.has(eid)) {
+      throw new Error(
+        `Unknown employee_id '${args.employee_id}'. Use leave_list_employees to pick a valid employee_id.`
+      );
+    }
+    const rosterName = getEmployeeDisplayName(employees, eid);
+    if (rosterName) {
+      const got = String(args.employee_name ?? "").trim();
+      if (got.toLowerCase() !== rosterName.toLowerCase()) {
+        throw new Error(
+          `employee_name must match roster display_name for '${eid}': expected '${rosterName}', got '${got}'. Use leave_list_employees.`
+        );
+      }
+    }
+
+    const leaveTypes = await readCsvRecords("leave_types.csv");
+    const knownTypes = loadLeaveTypeCodes(leaveTypes);
+    if (knownTypes.size > 0 && !knownTypes.has(String(args.leave_type_code ?? "").trim())) {
+      throw new Error(
+        `Unknown leave_type_code '${args.leave_type_code}'. Use leave_list_leave_types to pick a valid code.`
+      );
+    }
+
     const request_id = (args.request_id && String(args.request_id).trim()) || generateNextRequestId(rows);
     if (rows.some((r) => String(r.request_id ?? "") === request_id)) {
       throw new Error(`request_id already exists: ${request_id}`);
@@ -205,8 +279,8 @@ server.tool(
       employee_id: args.employee_id,
       employee_name: args.employee_name,
       leave_type_code: args.leave_type_code,
-      start_date: args.start_date,
-      end_date: args.end_date,
+      start_date: startDate,
+      end_date: endDate,
       start_time: args.start_time ?? "",
       end_time: args.end_time ?? "",
       is_half_day: String(Boolean(args.is_half_day)),
