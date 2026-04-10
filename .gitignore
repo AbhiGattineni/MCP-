@@ -1,0 +1,54 @@
+## OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+## VS Code / Cursor
+.vscode/
+.cursor/
+*.code-workspace
+
+## Cursor local artifacts (safe to ignore)
+terminals/
+.terminals/
+agent-transcripts/
+.cursor-browser-logs/
+.cursor-logs/
+
+## Node / npm
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnp.*
+dist/
+build/
+coverage/
+
+## Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+ENV/
+env/
+
+## Logs
+*.log
+
+## Secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+## Leave tracking: keep types/template, ignore mutable data
+internal/leave-tracking/leave_requests.csv
+internal/leave-tracking/employees.csv
+

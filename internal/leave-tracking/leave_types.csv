@@ -1,0 +1,9 @@
+leave_type_code,leave_type_name,counts_as_paid_leave,requires_approval,notes
+PTO,Paid Time Off,true,true,General PTO/vacation
+SICK,Sick Leave,true,true,Do not include medical details
+WELLNESS,Wellness/Personal,true,true,Personal days
+UNPAID,Unpaid Leave,false,true,Unpaid time off
+WFH,Work From Home,false,true,Use if you track WFH separately from leave
+COMP,Comp Time,true,true,Time off in lieu
+PARENTAL,Parental Leave,true,true,As per policy
+HOLIDAY,Company Holiday,false,false,Typically not entered as a request
