@@ -22,10 +22,17 @@ def get_response_from_llm(user_prompt, system_prompt,model):
     )
     return chat_completion.choices[0].message.content
 
+
+_PROJECT_ROOT = Path(__file__).resolve().parent
+_server_env = dict(get_default_environment())
+_server_env["FASTMCP_SHOW_SERVER_BANNER"] = "false"
+_server_env.setdefault("FASTMCP_LOG_LEVEL", "WARNING")
+
 server_params = StdioServerParameters(
     command="uv",
-    args=["run","mcp_server.py"],
-    env=None
+    args=["run", "mcp_server.py"],
+    env=_server_env,
+    cwd=str(_PROJECT_ROOT),
 )
 
 async def main():
